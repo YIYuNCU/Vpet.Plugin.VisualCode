@@ -1,4 +1,5 @@
 using System.Windows.Threading;
+using VisualCode.Core.Localization;
 using VisualCode.Core.Runtime;
 using VPet_Simulator.Windows.Interface;
 using static VPet_Simulator.Core.GraphInfo;
@@ -14,7 +15,7 @@ public static class VPetCapabilityRegistryFactory
         registry.Register(new VisualCodeCapability
         {
             Id = "vpet.say",
-            DisplayName = "Say",
+            DisplayName = VisualCodeLocalizer.Capability("vpet.say"),
             ExecuteAsync = (context, args) => InvokeAsync(mw, () =>
             {
                 var text = Get(args, "text");
@@ -27,7 +28,7 @@ public static class VPetCapabilityRegistryFactory
         registry.Register(new VisualCodeCapability
         {
             Id = "vpet.displayAnimation",
-            DisplayName = "Display Animation",
+            DisplayName = VisualCodeLocalizer.Capability("vpet.displayAnimation"),
             ExecuteAsync = (context, args) => InvokeAsync(mw, () =>
             {
                 var name = Get(args, "name");
@@ -41,7 +42,7 @@ public static class VPetCapabilityRegistryFactory
         registry.Register(new VisualCodeCapability
         {
             Id = "vpet.showBetterBuy",
-            DisplayName = "Show Better Buy",
+            DisplayName = VisualCodeLocalizer.Capability("vpet.showBetterBuy"),
             ExecuteAsync = (context, args) => InvokeAsync(mw, () =>
             {
                 var typeText = Get(args, "type", "Food");
@@ -54,7 +55,7 @@ public static class VPetCapabilityRegistryFactory
         registry.Register(new VisualCodeCapability
         {
             Id = "vpet.showSetting",
-            DisplayName = "Show Setting",
+            DisplayName = VisualCodeLocalizer.Capability("vpet.showSetting"),
             ExecuteAsync = (context, args) => InvokeAsync(mw, () =>
             {
                 var page = int.TryParse(Get(args, "page", "-1"), out var parsed) ? parsed : -1;
@@ -65,14 +66,14 @@ public static class VPetCapabilityRegistryFactory
         registry.Register(new VisualCodeCapability
         {
             Id = "vpet.showGallery",
-            DisplayName = "Show Gallery",
+            DisplayName = VisualCodeLocalizer.Capability("vpet.showGallery"),
             ExecuteAsync = (_, _) => InvokeAsync(mw, mw.ShowGallery)
         });
 
         registry.Register(new VisualCodeCapability
         {
             Id = "vpet.addItem",
-            DisplayName = "Add Item",
+            DisplayName = VisualCodeLocalizer.Capability("vpet.addItem"),
             IsSensitive = true,
             ExecuteAsync = (context, args) => InvokeAsync(mw, () =>
             {
@@ -81,18 +82,18 @@ public static class VPetCapabilityRegistryFactory
                 var count = int.TryParse(Get(args, "count", "1"), out var parsed) ? Math.Max(1, parsed) : 1;
                 var item = mw.Foods.FirstOrDefault(x => string.Equals(x.Name, name, StringComparison.OrdinalIgnoreCase));
                 if (item is null)
-                    throw new InvalidOperationException($"Food '{name}' was not found.");
+                    throw new InvalidOperationException(VisualCodeLocalizer.T("Runtime.FoodNotFound", name));
                 var clone = item.Clone();
                 clone.Count = count;
                 mw.ItemsAdd(clone);
-                log.Info(context.ScriptName, $"Added {count} x {name}.");
+                log.Info(context.ScriptName, VisualCodeLocalizer.T("Runtime.ItemAdded", count, name));
             })
         });
 
         registry.Register(new VisualCodeCapability
         {
             Id = "vpet.takeItemByName",
-            DisplayName = "Take Item By Name",
+            DisplayName = VisualCodeLocalizer.Capability("vpet.takeItemByName"),
             IsSensitive = true,
             ExecuteAsync = (context, args) => InvokeAsync(mw, () =>
             {
@@ -100,16 +101,16 @@ public static class VPetCapabilityRegistryFactory
                 var name = Get(args, "name");
                 var item = mw.Foods.FirstOrDefault(x => string.Equals(x.Name, name, StringComparison.OrdinalIgnoreCase));
                 if (item is null)
-                    throw new InvalidOperationException($"Food '{name}' was not found.");
+                    throw new InvalidOperationException(VisualCodeLocalizer.T("Runtime.FoodNotFound", name));
                 mw.TakeItem(item);
-                log.Info(context.ScriptName, $"Took item {name}.");
+                log.Info(context.ScriptName, VisualCodeLocalizer.T("Runtime.ItemTaken", name));
             })
         });
 
         registry.Register(new VisualCodeCapability
         {
             Id = "vpet.log",
-            DisplayName = "Log",
+            DisplayName = VisualCodeLocalizer.Capability("vpet.log"),
             ExecuteAsync = (context, args) =>
             {
                 log.Info(context.ScriptName, Get(args, "message"));
@@ -120,7 +121,7 @@ public static class VPetCapabilityRegistryFactory
         registry.Register(new VisualCodeCapability
         {
             Id = "vpet.hashCheckOff",
-            DisplayName = "Hash Check Off",
+            DisplayName = VisualCodeLocalizer.Capability("vpet.hashCheckOff"),
             IsSensitive = true,
             ExecuteAsync = (_, _) => InvokeAsync(mw, mw.HashCheckOff)
         });

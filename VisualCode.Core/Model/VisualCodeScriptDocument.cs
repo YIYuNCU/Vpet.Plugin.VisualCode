@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using VisualCode.Core.Localization;
 using VisualCode.Core.Serialization;
 
 namespace VisualCode.Core.Model;
@@ -10,7 +11,7 @@ public sealed class VisualCodeScriptDocument
 
     public int Version { get; set; } = CurrentFormatVersion;
 
-    public string Name { get; set; } = "New Script";
+    public string Name { get; set; } = VisualCodeLocalizer.T("Script.DefaultName");
 
     public bool Enabled { get; set; } = true;
 
@@ -33,7 +34,7 @@ public sealed class VisualCodeScriptDocument
     {
         return new VisualCodeScriptDocument
         {
-            Name = "点击说话",
+            Name = VisualCodeLocalizer.T("Script.DefaultName"),
             Event = new VisualCodeEventBinding { Type = VisualCodeEventType.TouchHead },
             Blocks =
             [
@@ -42,7 +43,7 @@ public sealed class VisualCodeScriptDocument
                     Kind = VisualCodeBlockKind.Say,
                     Arguments = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
                     {
-                        ["text"] = "你好呀",
+                        ["text"] = VisualCodeLocalizer.T("Script.DefaultSayText"),
                         ["force"] = "true"
                     }
                 }
@@ -52,7 +53,7 @@ public sealed class VisualCodeScriptDocument
 
     public static VisualCodeScriptDocument Load(string path)
     {
-        var document = VisualCodeLpsSerializer.Deserialize(File.ReadAllText(path));
+        var document = VisualCodeLpsSerializer.Deserialize(File.ReadAllText(path, VisualCodeTextEncoding.Utf8));
         document.SourcePath = path;
         return document;
     }
@@ -61,7 +62,7 @@ public sealed class VisualCodeScriptDocument
     {
         LastEdited = DateTime.Now;
         Directory.CreateDirectory(Path.GetDirectoryName(path) ?? ".");
-        File.WriteAllText(path, VisualCodeLpsSerializer.Serialize(this));
+        File.WriteAllText(path, VisualCodeLpsSerializer.Serialize(this), VisualCodeTextEncoding.Utf8);
         SourcePath = path;
     }
 

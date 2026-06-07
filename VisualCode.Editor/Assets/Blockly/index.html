@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-Hans">
 <head>
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://unpkg.com; script-src 'self' 'unsafe-inline' https://unpkg.com; style-src 'self' 'unsafe-inline';">
-  <title>VisualCode Blockly</title>
+  <title>VisualCode 积木编辑器</title>
   <style>
     html, body {
       height: 100%;
@@ -65,11 +65,11 @@
 </head>
 <body>
   <div id="toolbar">
-    <button onclick="addSayBlock()">Say</button>
-    <button onclick="addLogBlock()">Log</button>
-    <button onclick="addWaitBlock()">Wait</button>
-    <button onclick="syncToHost()">Sync</button>
-    <span id="status">Loading</span>
+    <button onclick="addSayBlock()" data-i18n="toolbar.say">说话</button>
+    <button onclick="addLogBlock()" data-i18n="toolbar.log">日志</button>
+    <button onclick="addWaitBlock()" data-i18n="toolbar.wait">等待</button>
+    <button onclick="syncToHost()" data-i18n="toolbar.sync">同步</button>
+    <span id="status" data-i18n="status.loading">正在加载</span>
   </div>
   <div id="blocklyDiv"></div>
   <div id="fallback">
@@ -77,10 +77,10 @@
   </div>
 
   <xml id="toolbox" style="display: none">
-    <category name="Events" colour="#4C97FF">
+    <category id="categoryEvents" name="事件" colour="#4C97FF">
       <block type="vc_event"></block>
     </category>
-    <category name="Actions" colour="#59C059">
+    <category id="categoryActions" name="动作" colour="#59C059">
       <block type="vc_say"></block>
       <block type="vc_display"></block>
       <block type="vc_log"></block>
@@ -91,13 +91,13 @@
       <block type="vc_take_item"></block>
       <block type="vc_hash_off"></block>
     </category>
-    <category name="Control" colour="#FFAB19">
+    <category id="categoryControl" name="控制" colour="#FFAB19">
       <block type="vc_wait"></block>
       <block type="vc_repeat"></block>
       <block type="vc_if_event_item"></block>
       <block type="vc_stop"></block>
     </category>
-    <category name="Variables" colour="#FF8C1A">
+    <category id="categoryVariables" name="变量" colour="#FF8C1A">
       <block type="vc_set_var"></block>
       <block type="vc_change_var"></block>
     </category>
@@ -107,25 +107,174 @@
     let workspace = null;
     let currentScript = null;
     let suppressChange = false;
+    let language = "zh-Hans";
 
-    const eventMap = {
-      GameLoaded: "GameLoaded",
-      PluginLoaded: "PluginLoaded",
-      Interval: "Interval",
-      NewDay: "NewDay",
-      TakeItem: "TakeItem",
-      TouchHead: "TouchHead",
-      TouchBody: "TouchBody",
-      Manual: "Manual"
+    const translations = {
+      "zh-Hans": {
+        "title": "VisualCode 积木编辑器",
+        "toolbar.say": "说话",
+        "toolbar.log": "日志",
+        "toolbar.wait": "等待",
+        "toolbar.sync": "同步",
+        "status.loading": "正在加载",
+        "status.ready": "就绪",
+        "status.fallback": "Blockly 不可用，已切换到 JSON 编辑",
+        "category.events": "事件",
+        "category.actions": "动作",
+        "category.control": "控制",
+        "category.variables": "变量",
+        "block.when": "当",
+        "block.do": "执行",
+        "block.say": "说话",
+        "block.displayAnimation": "播放动画",
+        "block.log": "记录日志",
+        "block.showSettingPage": "打开设置页",
+        "block.showGallery": "打开图库",
+        "block.openShop": "打开商店",
+        "block.addItem": "添加物品",
+        "block.takeItem": "使用物品",
+        "block.hashOff": "标记存档已修改",
+        "block.waitSeconds": "等待秒数",
+        "block.repeat": "重复",
+        "block.ifEventItemNameIs": "如果事件物品名称为",
+        "block.else": "否则",
+        "block.stopScript": "停止脚本",
+        "block.set": "设置",
+        "block.to": "为",
+        "block.change": "改变",
+        "block.by": "增加",
+        "field.defaultText": "你好呀",
+        "field.message": "消息",
+        "field.variable": "变量",
+        "field.value": "值",
+        "field.itemName": "物品名称",
+        "event.GameLoaded": "游戏加载完成",
+        "event.PluginLoaded": "插件加载完成",
+        "event.Interval": "定时执行",
+        "event.NewDay": "新的一天",
+        "event.TakeItem": "使用物品",
+        "event.TouchHead": "摸头",
+        "event.TouchBody": "摸身体",
+        "event.Manual": "手动",
+        "animation.start": "开始",
+        "animation.loop": "循环",
+        "animation.end": "结束",
+        "animation.single": "单次",
+        "shop.food": "食物",
+        "shop.meal": "正餐",
+        "shop.snack": "零食",
+        "shop.drink": "饮料",
+        "shop.gift": "礼物",
+        "shop.drug": "药品"
+      },
+      "en": {
+        "title": "VisualCode Blockly",
+        "toolbar.say": "Say",
+        "toolbar.log": "Log",
+        "toolbar.wait": "Wait",
+        "toolbar.sync": "Sync",
+        "status.loading": "Loading",
+        "status.ready": "Ready",
+        "status.fallback": "Blockly unavailable; JSON fallback",
+        "category.events": "Events",
+        "category.actions": "Actions",
+        "category.control": "Control",
+        "category.variables": "Variables",
+        "block.when": "when",
+        "block.do": "do",
+        "block.say": "say",
+        "block.displayAnimation": "display animation",
+        "block.log": "log",
+        "block.showSettingPage": "show setting page",
+        "block.showGallery": "show gallery",
+        "block.openShop": "open shop",
+        "block.addItem": "add item",
+        "block.takeItem": "take item",
+        "block.hashOff": "mark save as modified",
+        "block.waitSeconds": "wait seconds",
+        "block.repeat": "repeat",
+        "block.ifEventItemNameIs": "if event item name is",
+        "block.else": "else",
+        "block.stopScript": "stop script",
+        "block.set": "set",
+        "block.to": "to",
+        "block.change": "change",
+        "block.by": "by",
+        "field.defaultText": "Hello",
+        "field.message": "message",
+        "field.variable": "var",
+        "field.value": "value",
+        "field.itemName": "food_id",
+        "event.GameLoaded": "GameLoaded",
+        "event.PluginLoaded": "PluginLoaded",
+        "event.Interval": "Interval",
+        "event.NewDay": "NewDay",
+        "event.TakeItem": "TakeItem",
+        "event.TouchHead": "TouchHead",
+        "event.TouchBody": "TouchBody",
+        "event.Manual": "Manual",
+        "animation.start": "start",
+        "animation.loop": "loop",
+        "animation.end": "end",
+        "animation.single": "single",
+        "shop.food": "food",
+        "shop.meal": "meal",
+        "shop.snack": "snack",
+        "shop.drink": "drink",
+        "shop.gift": "gift",
+        "shop.drug": "drug"
+      }
     };
+
+    const eventValues = ["GameLoaded", "PluginLoaded", "Interval", "NewDay", "TakeItem", "TouchHead", "TouchBody", "Manual"];
+
+    function t(key) {
+      return translations[language]?.[key] || translations["zh-Hans"][key] || key;
+    }
+
+    function applyTranslations() {
+      document.documentElement.lang = language;
+      document.title = t("title");
+      document.querySelectorAll("[data-i18n]").forEach(element => {
+        element.textContent = t(element.dataset.i18n);
+      });
+      document.getElementById("categoryEvents").setAttribute("name", t("category.events"));
+      document.getElementById("categoryActions").setAttribute("name", t("category.actions"));
+      document.getElementById("categoryControl").setAttribute("name", t("category.control"));
+      document.getElementById("categoryVariables").setAttribute("name", t("category.variables"));
+    }
+
+    function eventOptions() {
+      return eventValues.map(value => [t(`event.${value}`), value]);
+    }
+
+    function animationOptions() {
+      return [
+        [t("animation.start"), "A_Start"],
+        [t("animation.loop"), "B_Loop"],
+        [t("animation.end"), "C_End"],
+        [t("animation.single"), "Single"]
+      ];
+    }
+
+    function shopOptions() {
+      return [
+        [t("shop.food"), "Food"],
+        [t("shop.meal"), "Meal"],
+        [t("shop.snack"), "Snack"],
+        [t("shop.drink"), "Drink"],
+        [t("shop.gift"), "Gift"],
+        [t("shop.drug"), "Drug"]
+      ];
+    }
 
     function defineBlocks() {
       Blockly.Blocks.vc_event = {
         init: function () {
           this.appendDummyInput()
-            .appendField("when")
-            .appendField(new Blockly.FieldDropdown(Object.keys(eventMap).map(x => [x, x])), "EVENT");
-          this.appendStatementInput("DO").appendField("do");
+            .appendField(t("block.when"))
+            .appendField(new Blockly.FieldDropdown(eventOptions()), "EVENT");
+          this.appendStatementInput("DO").appendField(t("block.do"));
           this.setColour("#4C97FF");
         }
       };
@@ -133,8 +282,8 @@
       Blockly.Blocks.vc_say = {
         init: function () {
           this.appendDummyInput()
-            .appendField("say")
-            .appendField(new Blockly.FieldTextInput("你好呀"), "TEXT");
+            .appendField(t("block.say"))
+            .appendField(new Blockly.FieldTextInput(t("field.defaultText")), "TEXT");
           this.setPreviousStatement(true);
           this.setNextStatement(true);
           this.setColour("#59C059");
@@ -144,9 +293,9 @@
       Blockly.Blocks.vc_display = {
         init: function () {
           this.appendDummyInput()
-            .appendField("display animation")
+            .appendField(t("block.displayAnimation"))
             .appendField(new Blockly.FieldTextInput("happy"), "NAME")
-            .appendField(new Blockly.FieldDropdown([["start", "A_Start"], ["loop", "B_Loop"], ["end", "C_End"], ["single", "Single"]]), "ANIMAT");
+            .appendField(new Blockly.FieldDropdown(animationOptions()), "ANIMAT");
           this.setPreviousStatement(true);
           this.setNextStatement(true);
           this.setColour("#59C059");
@@ -156,8 +305,8 @@
       Blockly.Blocks.vc_log = {
         init: function () {
           this.appendDummyInput()
-            .appendField("log")
-            .appendField(new Blockly.FieldTextInput("message"), "MESSAGE");
+            .appendField(t("block.log"))
+            .appendField(new Blockly.FieldTextInput(t("field.message")), "MESSAGE");
           this.setPreviousStatement(true);
           this.setNextStatement(true);
           this.setColour("#59C059");
@@ -166,7 +315,7 @@
 
       Blockly.Blocks.vc_show_setting = {
         init: function () {
-          this.appendDummyInput().appendField("show setting page").appendField(new Blockly.FieldNumber(-1, -1, 99, 1), "PAGE");
+          this.appendDummyInput().appendField(t("block.showSettingPage")).appendField(new Blockly.FieldNumber(-1, -1, 99, 1), "PAGE");
           this.setPreviousStatement(true);
           this.setNextStatement(true);
           this.setColour("#59C059");
@@ -175,7 +324,7 @@
 
       Blockly.Blocks.vc_show_gallery = {
         init: function () {
-          this.appendDummyInput().appendField("show gallery");
+          this.appendDummyInput().appendField(t("block.showGallery"));
           this.setPreviousStatement(true);
           this.setNextStatement(true);
           this.setColour("#59C059");
@@ -185,8 +334,8 @@
       Blockly.Blocks.vc_better_buy = {
         init: function () {
           this.appendDummyInput()
-            .appendField("open shop")
-            .appendField(new Blockly.FieldDropdown([["food", "Food"], ["meal", "Meal"], ["snack", "Snack"], ["drink", "Drink"], ["gift", "Gift"], ["drug", "Drug"]]), "TYPE");
+            .appendField(t("block.openShop"))
+            .appendField(new Blockly.FieldDropdown(shopOptions()), "TYPE");
           this.setPreviousStatement(true);
           this.setNextStatement(true);
           this.setColour("#59C059");
@@ -196,8 +345,8 @@
       Blockly.Blocks.vc_add_item = {
         init: function () {
           this.appendDummyInput()
-            .appendField("add item")
-            .appendField(new Blockly.FieldTextInput("food_id"), "NAME")
+            .appendField(t("block.addItem"))
+            .appendField(new Blockly.FieldTextInput(t("field.itemName")), "NAME")
             .appendField("x")
             .appendField(new Blockly.FieldNumber(1, 1, 999, 1), "COUNT");
           this.setPreviousStatement(true);
@@ -208,7 +357,7 @@
 
       Blockly.Blocks.vc_take_item = {
         init: function () {
-          this.appendDummyInput().appendField("take item").appendField(new Blockly.FieldTextInput("food_id"), "NAME");
+          this.appendDummyInput().appendField(t("block.takeItem")).appendField(new Blockly.FieldTextInput(t("field.itemName")), "NAME");
           this.setPreviousStatement(true);
           this.setNextStatement(true);
           this.setColour("#59C059");
@@ -217,7 +366,7 @@
 
       Blockly.Blocks.vc_hash_off = {
         init: function () {
-          this.appendDummyInput().appendField("mark save as modified");
+          this.appendDummyInput().appendField(t("block.hashOff"));
           this.setPreviousStatement(true);
           this.setNextStatement(true);
           this.setColour("#59C059");
@@ -226,7 +375,7 @@
 
       Blockly.Blocks.vc_wait = {
         init: function () {
-          this.appendDummyInput().appendField("wait seconds").appendField(new Blockly.FieldNumber(1, 0, 3600, 1), "SECONDS");
+          this.appendDummyInput().appendField(t("block.waitSeconds")).appendField(new Blockly.FieldNumber(1, 0, 3600, 1), "SECONDS");
           this.setPreviousStatement(true);
           this.setNextStatement(true);
           this.setColour("#FFAB19");
@@ -235,8 +384,8 @@
 
       Blockly.Blocks.vc_repeat = {
         init: function () {
-          this.appendDummyInput().appendField("repeat").appendField(new Blockly.FieldNumber(3, 0, 1000, 1), "COUNT");
-          this.appendStatementInput("DO").appendField("do");
+          this.appendDummyInput().appendField(t("block.repeat")).appendField(new Blockly.FieldNumber(3, 0, 1000, 1), "COUNT");
+          this.appendStatementInput("DO").appendField(t("block.do"));
           this.setPreviousStatement(true);
           this.setNextStatement(true);
           this.setColour("#FFAB19");
@@ -245,9 +394,9 @@
 
       Blockly.Blocks.vc_if_event_item = {
         init: function () {
-          this.appendDummyInput().appendField("if event item name is").appendField(new Blockly.FieldTextInput("food_id"), "NAME");
-          this.appendStatementInput("DO").appendField("do");
-          this.appendStatementInput("ELSE").appendField("else");
+          this.appendDummyInput().appendField(t("block.ifEventItemNameIs")).appendField(new Blockly.FieldTextInput(t("field.itemName")), "NAME");
+          this.appendStatementInput("DO").appendField(t("block.do"));
+          this.appendStatementInput("ELSE").appendField(t("block.else"));
           this.setPreviousStatement(true);
           this.setNextStatement(true);
           this.setColour("#FFAB19");
@@ -256,7 +405,7 @@
 
       Blockly.Blocks.vc_stop = {
         init: function () {
-          this.appendDummyInput().appendField("stop script");
+          this.appendDummyInput().appendField(t("block.stopScript"));
           this.setPreviousStatement(true);
           this.setColour("#FFAB19");
         }
@@ -265,10 +414,10 @@
       Blockly.Blocks.vc_set_var = {
         init: function () {
           this.appendDummyInput()
-            .appendField("set")
-            .appendField(new Blockly.FieldTextInput("var"), "NAME")
-            .appendField("to")
-            .appendField(new Blockly.FieldTextInput("value"), "VALUE");
+            .appendField(t("block.set"))
+            .appendField(new Blockly.FieldTextInput(t("field.variable")), "NAME")
+            .appendField(t("block.to"))
+            .appendField(new Blockly.FieldTextInput(t("field.value")), "VALUE");
           this.setPreviousStatement(true);
           this.setNextStatement(true);
           this.setColour("#FF8C1A");
@@ -278,9 +427,9 @@
       Blockly.Blocks.vc_change_var = {
         init: function () {
           this.appendDummyInput()
-            .appendField("change")
-            .appendField(new Blockly.FieldTextInput("var"), "NAME")
-            .appendField("by")
+            .appendField(t("block.change"))
+            .appendField(new Blockly.FieldTextInput(t("field.variable")), "NAME")
+            .appendField(t("block.by"))
             .appendField(new Blockly.FieldNumber(1), "DELTA");
           this.setPreviousStatement(true);
           this.setNextStatement(true);
@@ -290,8 +439,9 @@
     }
 
     function init() {
+      applyTranslations();
       if (!window.Blockly) {
-        document.getElementById("status").textContent = "Blockly unavailable; JSON fallback";
+        document.getElementById("status").textContent = t("status.fallback");
         document.getElementById("blocklyDiv").style.display = "none";
         document.getElementById("fallback").style.display = "block";
         window.chrome.webview.postMessage({ type: "ready" });
@@ -308,7 +458,7 @@
       workspace.addChangeListener(() => {
         if (!suppressChange) syncToHost();
       });
-      document.getElementById("status").textContent = "Ready";
+      document.getElementById("status").textContent = t("status.ready");
       window.chrome.webview.postMessage({ type: "ready" });
     }
 

@@ -2,6 +2,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Threading;
 using System.Timers;
+using VisualCode.Core.Localization;
 using VisualCode.Core.Model;
 using VisualCode.Core.Runtime;
 using VisualCode.Core.Validation;
@@ -96,7 +97,7 @@ public sealed class VisualCodeRunnerPlugin : MainPlugin
                     _scripts.Add(loaded);
 
                     if (loaded.IsRunnable)
-                        _log.Info(document.Name, $"Loaded from {mod.Name}.");
+                        _log.Info(document.Name, VisualCodeLocalizer.T("Runtime.ScriptLoadedFromMod", mod.Name));
                     else
                         _log.Warning(document.Name, string.Join(Environment.NewLine, loaded.ValidationMessages));
                 }

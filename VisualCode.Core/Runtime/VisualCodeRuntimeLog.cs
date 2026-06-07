@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using VisualCode.Core.Localization;
 
 namespace VisualCode.Core.Runtime;
 
@@ -25,7 +26,7 @@ public sealed class VisualCodeRuntimeLog
     {
         Entries.Add(new VisualCodeLogEntry
         {
-            Level = level,
+            Level = VisualCodeLocalizer.T($"Runtime.Log.{level}"),
             ScriptName = scriptName,
             Message = message
         });

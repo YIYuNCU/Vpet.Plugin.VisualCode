@@ -2,7 +2,7 @@
   x:Class="VisualCode.Runner.RunnerStatusWindow"
   xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-  Title="VisualCode Runner"
+  Title="VisualCode 运行器"
   Width="760"
   Height="480"
   WindowStartupLocation="CenterScreen">
@@ -12,24 +12,24 @@
       <RowDefinition Height="8" />
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
-    <GroupBox Header="Scripts">
+    <GroupBox Header="脚本">
       <DataGrid
         AutoGenerateColumns="False"
         CanUserAddRows="False"
         IsReadOnly="True"
         ItemsSource="{Binding Scripts}">
         <DataGrid.Columns>
-          <DataGridTextColumn Binding="{Binding Document.Name}" Header="Script" Width="2*" />
+          <DataGridTextColumn Binding="{Binding Document.Name}" Header="脚本" Width="2*" />
           <DataGridTextColumn Binding="{Binding ModName}" Header="Mod" Width="*" />
-          <DataGridTextColumn Binding="{Binding Document.Event.Type}" Header="Event" Width="*" />
-          <DataGridCheckBoxColumn Binding="{Binding IsRunnable}" Header="Runnable" Width="Auto" />
-          <DataGridTextColumn Binding="{Binding LastRun}" Header="Last Run" Width="*" />
-          <DataGridTextColumn Binding="{Binding ConsecutiveErrors}" Header="Errors" Width="Auto" />
-          <DataGridTextColumn Binding="{Binding LastError}" Header="Last Error" Width="2*" />
+          <DataGridTextColumn Binding="{Binding EventDisplayName}" Header="事件" Width="*" />
+          <DataGridCheckBoxColumn Binding="{Binding IsRunnable}" Header="可运行" Width="Auto" />
+          <DataGridTextColumn Binding="{Binding LastRun}" Header="上次运行" Width="*" />
+          <DataGridTextColumn Binding="{Binding ConsecutiveErrors}" Header="错误次数" Width="Auto" />
+          <DataGridTextColumn Binding="{Binding LastError}" Header="最近错误" Width="2*" />
         </DataGrid.Columns>
       </DataGrid>
     </GroupBox>
-    <GroupBox Grid.Row="2" Header="Log">
+    <GroupBox Grid.Row="2" Header="日志">
       <ListBox ItemsSource="{Binding LogEntries}" />
     </GroupBox>
   </Grid>

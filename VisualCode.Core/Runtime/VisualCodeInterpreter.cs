@@ -1,3 +1,4 @@
+using VisualCode.Core.Localization;
 using VisualCode.Core.Model;
 
 namespace VisualCode.Core.Runtime;
@@ -80,7 +81,7 @@ public sealed class VisualCodeInterpreter
                 context.StopRequested = true;
                 break;
             default:
-                throw new InvalidOperationException($"Unsupported block kind '{block.Kind}'.");
+                throw new InvalidOperationException(VisualCodeLocalizer.T("Runtime.UnsupportedBlockKind", block.Kind));
         }
     }
 

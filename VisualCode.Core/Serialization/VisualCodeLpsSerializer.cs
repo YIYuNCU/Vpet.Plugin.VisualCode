@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using VisualCode.Core.Localization;
 using VisualCode.Core.Model;
 
 namespace VisualCode.Core.Serialization;
@@ -24,12 +25,19 @@ public static class VisualCodeLpsSerializer
     {
         var data = ReadField(text, "data");
         if (string.IsNullOrWhiteSpace(data))
-            throw new InvalidDataException("VisualCode script is missing data field.");
+            throw new InvalidDataException(VisualCodeLocalizer.T("Serialization.MissingDataField"));
 
-        var json = Encoding.UTF8.GetString(Convert.FromBase64String(data));
-        var document = JsonSerializer.Deserialize<VisualCodeScriptDocument>(json, VisualCodeJson.Options)
-            ?? throw new InvalidDataException("VisualCode script data is invalid.");
-        return document;
+        try
+        {
+            var json = Encoding.UTF8.GetString(Convert.FromBase64String(data));
+            var document = JsonSerializer.Deserialize<VisualCodeScriptDocument>(json, VisualCodeJson.Options)
+                ?? throw new InvalidDataException(VisualCodeLocalizer.T("Serialization.InvalidData"));
+            return document;
+        }
+        catch (Exception ex) when (ex is FormatException or JsonException)
+        {
+            throw new InvalidDataException(VisualCodeLocalizer.T("Serialization.InvalidData"), ex);
+        }
     }
 
     private static string ReadField(string text, string name)

@@ -1,3 +1,5 @@
+using VisualCode.Core.Localization;
+
 namespace VisualCode.Core.Runtime;
 
 public sealed class VisualCodeCapabilityRegistry
@@ -19,7 +21,7 @@ public sealed class VisualCodeCapabilityRegistry
     public Task ExecuteAsync(string capabilityId, VisualCodeExecutionContext context, IReadOnlyDictionary<string, string> arguments)
     {
         if (!_capabilities.TryGetValue(capabilityId, out var capability))
-            throw new InvalidOperationException($"Unknown VisualCode capability '{capabilityId}'.");
+            throw new InvalidOperationException(VisualCodeLocalizer.T("Runtime.UnknownCapability", capabilityId));
 
         return capability.ExecuteAsync(context, arguments);
     }

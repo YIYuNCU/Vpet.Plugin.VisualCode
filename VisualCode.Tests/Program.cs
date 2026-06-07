@@ -1,4 +1,5 @@
 using VisualCode.Core.Model;
+using VisualCode.Core.Localization;
 using VisualCode.Core.Runtime;
 using VisualCode.Core.Serialization;
 using VisualCode.Core.Validation;
@@ -6,8 +7,9 @@ using VisualCode.Core.Validation;
 RoundTripSerializer();
 ValidatorFindsMissingArguments();
 InterpreterExecutesRegisteredCapability().GetAwaiter().GetResult();
+LocalizerDefaultsToChinese();
 
-Console.WriteLine("VisualCode tests passed.");
+Console.WriteLine("VisualCode 测试通过。");
 
 static void RoundTripSerializer()
 {
@@ -25,7 +27,7 @@ static void ValidatorFindsMissingArguments()
     registry.Register(new VisualCodeCapability
     {
         Id = "vpet.say",
-        DisplayName = "Say",
+        DisplayName = "说话",
         ExecuteAsync = (_, _) => Task.CompletedTask
     });
 
@@ -38,7 +40,7 @@ static void ValidatorFindsMissingArguments()
 
     var messages = validator.Validate(document);
     if (!messages.Any(x => x.Message.Contains("text", StringComparison.OrdinalIgnoreCase)))
-        throw new InvalidOperationException("validator did not report missing text argument");
+        throw new InvalidOperationException("校验器没有报告缺失的 text 参数");
 }
 
 static async Task InterpreterExecutesRegisteredCapability()
@@ -48,7 +50,7 @@ static async Task InterpreterExecutesRegisteredCapability()
     registry.Register(new VisualCodeCapability
     {
         Id = "vpet.log",
-        DisplayName = "Log",
+        DisplayName = "日志",
         ExecuteAsync = (_, args) =>
         {
             called = args.TryGetValue("message", out var message) && message == "hello";
@@ -81,11 +83,18 @@ static async Task InterpreterExecutesRegisteredCapability()
     };
     await new VisualCodeInterpreter().ExecuteAsync(document, context);
     if (!called)
-        throw new InvalidOperationException("interpreter did not call log capability");
+        throw new InvalidOperationException("解释器没有调用日志能力");
+}
+
+static void LocalizerDefaultsToChinese()
+{
+    AssertEqual(VisualCodeLanguage.ZhHans, VisualCodeLocalizer.Language, "默认语言");
+    AssertEqual("错误", new VisualCodeValidationMessage { Level = "Error", Message = "测试" }.ToString().Split(':')[0], "错误等级翻译");
+    AssertEqual("点击说话", VisualCodeScriptDocument.CreateDefault().Name, "默认脚本名称");
 }
 
 static void AssertEqual<T>(T expected, T actual, string name)
 {
     if (!EqualityComparer<T>.Default.Equals(expected, actual))
-        throw new InvalidOperationException($"{name}: expected {expected}, got {actual}");
+        throw new InvalidOperationException($"{name}: 期望 {expected}，实际 {actual}");
 }

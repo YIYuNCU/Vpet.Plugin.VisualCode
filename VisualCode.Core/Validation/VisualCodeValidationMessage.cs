@@ -1,3 +1,5 @@
+using VisualCode.Core.Localization;
+
 namespace VisualCode.Core.Validation;
 
 public sealed class VisualCodeValidationMessage
@@ -10,6 +12,7 @@ public sealed class VisualCodeValidationMessage
 
     public override string ToString()
     {
-        return string.IsNullOrWhiteSpace(BlockId) ? $"{Level}: {Message}" : $"{Level}: {Message} ({BlockId})";
+        var level = VisualCodeLocalizer.T($"Validation.Level.{Level}");
+        return string.IsNullOrWhiteSpace(BlockId) ? $"{level}: {Message}" : $"{level}: {Message} ({BlockId})";
     }
 }

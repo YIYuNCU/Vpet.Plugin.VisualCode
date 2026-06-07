@@ -1,4 +1,5 @@
 using VisualCode.Core.Model;
+using VisualCode.Core.Localization;
 using VisualCode.Core.Runtime;
 
 namespace VisualCode.Core.Validation;
@@ -16,11 +17,11 @@ public sealed class VisualCodeValidator
     {
         var messages = new List<VisualCodeValidationMessage>();
         if (document.Version > VisualCodeScriptDocument.CurrentFormatVersion)
-            messages.Add(Error($"Script format {document.Version} is newer than this runtime supports."));
+            messages.Add(Error(VisualCodeLocalizer.T("Validation.FormatTooNew", document.Version)));
         if (string.IsNullOrWhiteSpace(document.Name))
-            messages.Add(Error("Script name is required."));
+            messages.Add(Error(VisualCodeLocalizer.T("Validation.ScriptNameRequired")));
         if (document.Event.Type == VisualCodeEventType.Interval && document.Event.IntervalSeconds <= 0)
-            messages.Add(Error("Interval scripts must use a positive interval."));
+            messages.Add(Error(VisualCodeLocalizer.T("Validation.IntervalMustBePositive")));
         foreach (var block in document.Blocks)
             ValidateBlock(block, messages);
         return messages;
@@ -30,7 +31,7 @@ public sealed class VisualCodeValidator
     {
         var capability = CapabilityFor(block.Kind);
         if (!string.IsNullOrEmpty(capability) && !_capabilities.Contains(capability))
-            messages.Add(Error($"Capability '{capability}' is not registered.", block.Id));
+            messages.Add(Error(VisualCodeLocalizer.T("Validation.CapabilityNotRegistered", capability), block.Id));
 
         switch (block.Kind)
         {
@@ -60,7 +61,7 @@ public sealed class VisualCodeValidator
     private static void Require(VisualCodeBlock block, List<VisualCodeValidationMessage> messages, string argument)
     {
         if (!block.Arguments.TryGetValue(argument, out var value) || string.IsNullOrWhiteSpace(value))
-            messages.Add(Error($"Argument '{argument}' is required.", block.Id));
+            messages.Add(Error(VisualCodeLocalizer.T("Validation.ArgumentRequired", argument), block.Id));
     }
 
     private static string CapabilityFor(VisualCodeBlockKind kind)

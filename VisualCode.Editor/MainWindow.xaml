@@ -3,7 +3,7 @@
   xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
   xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
-  Title="VisualCode Editor"
+  Title="{Binding Text.Title}"
   Width="1200"
   Height="760"
   MinWidth="960"
@@ -11,13 +11,13 @@
   WindowStartupLocation="CenterScreen">
   <DockPanel>
     <ToolBar DockPanel.Dock="Top">
-      <Button Click="NewMod_Click" Content="New Mod" />
-      <Button Click="OpenMod_Click" Content="Open Mod" />
+      <Button Click="NewMod_Click" Content="{Binding Text.NewMod}" />
+      <Button Click="OpenMod_Click" Content="{Binding Text.OpenMod}" />
       <Separator />
-      <Button Click="NewScript_Click" Content="New Script" />
-      <Button Click="SaveScript_Click" Content="Save" />
-      <Button Click="ValidateScript_Click" Content="Validate" />
-      <Button Click="ExportMod_Click" Content="Export" />
+      <Button Click="NewScript_Click" Content="{Binding Text.NewScript}" />
+      <Button Click="SaveScript_Click" Content="{Binding Text.Save}" />
+      <Button Click="ValidateScript_Click" Content="{Binding Text.Validate}" />
+      <Button Click="ExportMod_Click" Content="{Binding Text.Export}" />
       <Separator />
       <TextBlock VerticalAlignment="Center" Text="{Binding CurrentModPath}" />
     </ToolBar>
@@ -33,7 +33,7 @@
 
       <Border BorderBrush="#D0D7DE" BorderThickness="0,0,1,0">
         <DockPanel Margin="8">
-          <TextBlock DockPanel.Dock="Top" FontWeight="SemiBold" Text="Scripts" />
+          <TextBlock DockPanel.Dock="Top" FontWeight="SemiBold" Text="{Binding Text.Scripts}" />
           <ListBox
             x:Name="ScriptsList"
             Margin="0,8,0,0"
@@ -55,7 +55,7 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
           </Grid.RowDefinitions>
-          <TextBlock FontWeight="SemiBold" Text="Script Properties" />
+          <TextBlock FontWeight="SemiBold" Text="{Binding Text.ScriptProperties}" />
           <Grid Grid.Row="1" Margin="0,8,0,0">
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="80" />
@@ -66,21 +66,23 @@
               <RowDefinition Height="Auto" />
               <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
-            <TextBlock VerticalAlignment="Center" Text="Name" />
+            <TextBlock VerticalAlignment="Center" Text="{Binding Text.Name}" />
             <TextBox Grid.Column="1" Text="{Binding SelectedScript.Name, UpdateSourceTrigger=PropertyChanged}" />
-            <TextBlock Grid.Row="1" VerticalAlignment="Center" Text="Event" />
+            <TextBlock Grid.Row="1" VerticalAlignment="Center" Text="{Binding Text.Event}" />
             <ComboBox
               Grid.Row="1"
               Grid.Column="1"
+              DisplayMemberPath="DisplayName"
               ItemsSource="{Binding EventTypes}"
-              SelectedItem="{Binding SelectedScript.EventType}" />
-            <TextBlock Grid.Row="2" VerticalAlignment="Center" Text="Interval" />
+              SelectedValue="{Binding SelectedScript.EventType}"
+              SelectedValuePath="Value" />
+            <TextBlock Grid.Row="2" VerticalAlignment="Center" Text="{Binding Text.Interval}" />
             <TextBox
               Grid.Row="2"
               Grid.Column="1"
               Text="{Binding SelectedScript.IntervalSeconds, UpdateSourceTrigger=PropertyChanged}" />
           </Grid>
-          <TextBlock Grid.Row="2" Margin="0,16,0,4" FontWeight="SemiBold" Text="Validation" />
+          <TextBlock Grid.Row="2" Margin="0,16,0,4" FontWeight="SemiBold" Text="{Binding Text.Validation}" />
           <ListBox Grid.Row="3" ItemsSource="{Binding ValidationMessages}" />
         </Grid>
       </Border>

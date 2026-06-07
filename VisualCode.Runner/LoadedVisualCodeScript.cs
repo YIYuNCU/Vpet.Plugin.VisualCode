@@ -1,3 +1,4 @@
+using VisualCode.Core.Localization;
 using VisualCode.Core.Model;
 
 namespace VisualCode.Runner;
@@ -16,6 +17,8 @@ public sealed class LoadedVisualCodeScript
     public string Path { get; }
 
     public VisualCodeScriptDocument Document { get; }
+
+    public string EventDisplayName => VisualCodeLocalizer.Event(Document.Event.Type);
 
     public bool IsRunnable { get; set; }
 

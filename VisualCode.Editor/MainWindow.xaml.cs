@@ -7,6 +7,7 @@ using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
+using VisualCode.Core.Localization;
 using VisualCode.Core.Model;
 using VisualCode.Core.Runtime;
 using VisualCode.Core.Serialization;
@@ -78,8 +79,8 @@ public partial class MainWindow : Window
     {
         var dialog = new SaveFileDialog
         {
-            Title = "Choose a new mod info.lps path",
-            Filter = "VPet mod info|info.lps",
+            Title = VisualCodeLocalizer.T("Editor.ChooseNewModPath"),
+            Filter = VisualCodeLocalizer.T("Editor.ModInfoFilter"),
             FileName = "info.lps"
         };
         if (dialog.ShowDialog(this) != true)
@@ -87,19 +88,22 @@ public partial class MainWindow : Window
 
         var modPath = Path.GetDirectoryName(dialog.FileName)!;
         Directory.CreateDirectory(modPath);
-        File.WriteAllText(dialog.FileName, "vupmod#VisualCode Mod\nintro#Created by VisualCode\nver#1\n");
+        File.WriteAllText(
+            dialog.FileName,
+            $"vupmod#{VisualCodeLocalizer.T("Editor.NewModName")}\nintro#{VisualCodeLocalizer.T("Editor.NewModIntro")}\nver#1\n",
+            VisualCodeTextEncoding.Utf8);
         _viewModel.CurrentModPath = modPath;
         _viewModel.Scripts.Clear();
         AddScript(VisualCodeScriptDocument.CreateDefault());
-        _viewModel.StatusText = "Created new mod.";
+        _viewModel.StatusText = VisualCodeLocalizer.T("Editor.CreatedNewMod");
     }
 
     private void OpenMod_Click(object sender, RoutedEventArgs e)
     {
         var dialog = new OpenFileDialog
         {
-            Title = "Open VPet mod info.lps",
-            Filter = "VPet mod info|info.lps"
+            Title = VisualCodeLocalizer.T("Editor.OpenVPetModInfo"),
+            Filter = VisualCodeLocalizer.T("Editor.ModInfoFilter")
         };
         if (dialog.ShowDialog(this) != true)
             return;
@@ -120,7 +124,7 @@ public partial class MainWindow : Window
 
         if (_viewModel.Scripts.Count == 0)
             AddScript(VisualCodeScriptDocument.CreateDefault());
-        _viewModel.StatusText = $"Opened {modPath}.";
+        _viewModel.StatusText = VisualCodeLocalizer.T("Editor.OpenedMod", modPath);
     }
 
     private void NewScript_Click(object sender, RoutedEventArgs e)
@@ -142,13 +146,13 @@ public partial class MainWindow : Window
     {
         if (string.IsNullOrWhiteSpace(_viewModel.CurrentModPath))
         {
-            MessageBox.Show(this, "Open or create a mod first.");
+            MessageBox.Show(this, VisualCodeLocalizer.T("Editor.OpenOrCreateModFirst"));
             return;
         }
 
         foreach (var script in _viewModel.Scripts)
             SaveScript(script);
-        _viewModel.StatusText = "Export complete. Copy this mod into VPet's mod directory and enable VisualCodeRunner.";
+        _viewModel.StatusText = VisualCodeLocalizer.T("Editor.ExportComplete");
     }
 
     private void ScriptsList_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -176,7 +180,7 @@ public partial class MainWindow : Window
     {
         if (string.IsNullOrWhiteSpace(_viewModel.CurrentModPath))
         {
-            MessageBox.Show(this, "Open or create a mod first.");
+            MessageBox.Show(this, VisualCodeLocalizer.T("Editor.OpenOrCreateModFirst"));
             return;
         }
 
@@ -184,7 +188,7 @@ public partial class MainWindow : Window
         var scriptsPath = Path.Combine(_viewModel.CurrentModPath, "visualcode", "scripts");
         var fileName = MakeSafeFileName(item.Document.Name) + ".vclps";
         item.Document.Save(Path.Combine(scriptsPath, fileName));
-        _viewModel.StatusText = $"Saved {item.Document.Name}.";
+        _viewModel.StatusText = VisualCodeLocalizer.T("Editor.SavedScript", item.Document.Name);
     }
 
     private void ValidateSelectedScript()
@@ -197,7 +201,7 @@ public partial class MainWindow : Window
         foreach (var message in _validator.Validate(_viewModel.SelectedScript.Document))
             _viewModel.ValidationMessages.Add(message.ToString());
         if (_viewModel.ValidationMessages.Count == 0)
-            _viewModel.ValidationMessages.Add("OK");
+            _viewModel.ValidationMessages.Add(VisualCodeLocalizer.T("Editor.ValidationOk"));
     }
 
     private void SendSelectedScriptToWeb()
@@ -217,7 +221,7 @@ public partial class MainWindow : Window
     {
         var invalid = Path.GetInvalidFileNameChars();
         var safe = new string(name.Select(ch => invalid.Contains(ch) ? '_' : ch).ToArray()).Trim();
-        return string.IsNullOrWhiteSpace(safe) ? "script" : safe;
+        return string.IsNullOrWhiteSpace(safe) ? VisualCodeLocalizer.T("Editor.DefaultSafeFileName") : safe;
     }
 
     private void MainWindow_Closing(object? sender, CancelEventArgs e)
@@ -229,14 +233,17 @@ public partial class MainWindow : Window
 public sealed class EditorViewModel : NotifyObject
 {
     private string _currentModPath = string.Empty;
-    private string _statusText = "Ready.";
+    private string _statusText = VisualCodeLocalizer.T("Editor.Ready");
     private ScriptListItem? _selectedScript;
+
+    public EditorText Text { get; } = new();
 
     public ObservableCollection<ScriptListItem> Scripts { get; } = new();
 
     public ObservableCollection<string> ValidationMessages { get; } = new();
 
-    public Array EventTypes { get; } = Enum.GetValues<VisualCodeEventType>();
+    public ObservableCollection<EventTypeOption> EventTypes { get; } =
+        new(Enum.GetValues<VisualCodeEventType>().Select(x => new EventTypeOption(x)));
 
     public string CurrentModPath
     {
@@ -255,6 +262,48 @@ public sealed class EditorViewModel : NotifyObject
         get => _selectedScript;
         set => SetField(ref _selectedScript, value);
     }
+}
+
+public sealed class EditorText
+{
+    public string Title => VisualCodeLocalizer.T("Editor.Title");
+
+    public string NewMod => VisualCodeLocalizer.T("Editor.NewMod");
+
+    public string OpenMod => VisualCodeLocalizer.T("Editor.OpenMod");
+
+    public string NewScript => VisualCodeLocalizer.T("Editor.NewScript");
+
+    public string Save => VisualCodeLocalizer.T("Editor.Save");
+
+    public string Validate => VisualCodeLocalizer.T("Editor.Validate");
+
+    public string Export => VisualCodeLocalizer.T("Editor.Export");
+
+    public string Scripts => VisualCodeLocalizer.T("Editor.Scripts");
+
+    public string ScriptProperties => VisualCodeLocalizer.T("Editor.ScriptProperties");
+
+    public string Name => VisualCodeLocalizer.T("Editor.Name");
+
+    public string Event => VisualCodeLocalizer.T("Editor.Event");
+
+    public string Interval => VisualCodeLocalizer.T("Editor.Interval");
+
+    public string Validation => VisualCodeLocalizer.T("Editor.Validation");
+}
+
+public sealed class EventTypeOption
+{
+    public EventTypeOption(VisualCodeEventType value)
+    {
+        Value = value;
+        DisplayName = VisualCodeLocalizer.Event(value);
+    }
+
+    public VisualCodeEventType Value { get; }
+
+    public string DisplayName { get; }
 }
 
 public sealed class ScriptListItem : NotifyObject
@@ -340,7 +389,7 @@ public static class EditorCapabilityRegistry
             registry.Register(new VisualCodeCapability
             {
                 Id = capability,
-                DisplayName = capability,
+                DisplayName = VisualCodeLocalizer.Capability(capability),
                 ExecuteAsync = (_, _) => Task.CompletedTask
             });
         }
