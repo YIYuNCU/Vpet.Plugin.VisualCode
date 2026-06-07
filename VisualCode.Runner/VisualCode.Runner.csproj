@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\VisualCode.Core\VisualCode.Core.csproj" />
+    <PackageReference Include="VPet-Simulator.Windows.Interface" Version="1.1.0.60" />
+  </ItemGroup>
+
+  <Target Name="CopyRunnerModFiles" AfterTargets="Build">
+    <MakeDir Directories="..\VisualCode.Runner.Mod\plugin" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="..\VisualCode.Runner.Mod\plugin" />
+    <Copy SourceFiles="$(TargetDir)VisualCode.Core.dll" DestinationFolder="..\VisualCode.Runner.Mod\plugin" />
+  </Target>
+</Project>

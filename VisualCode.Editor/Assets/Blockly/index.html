@@ -1,0 +1,501 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://unpkg.com; script-src 'self' 'unsafe-inline' https://unpkg.com; style-src 'self' 'unsafe-inline';">
+  <title>VisualCode Blockly</title>
+  <style>
+    html, body {
+      height: 100%;
+      margin: 0;
+      font-family: "Segoe UI", Arial, sans-serif;
+      background: #f6f8fa;
+      color: #1f2328;
+      overflow: hidden;
+    }
+
+    #toolbar {
+      height: 42px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 10px;
+      border-bottom: 1px solid #d0d7de;
+      background: #ffffff;
+      box-sizing: border-box;
+    }
+
+    button {
+      height: 28px;
+      padding: 0 10px;
+      border: 1px solid #d0d7de;
+      background: #f6f8fa;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #eef1f4;
+    }
+
+    #blocklyDiv {
+      height: calc(100% - 42px);
+      width: 100%;
+    }
+
+    #fallback {
+      display: none;
+      height: calc(100% - 42px);
+      box-sizing: border-box;
+      padding: 10px;
+    }
+
+    #jsonEditor {
+      width: 100%;
+      height: 100%;
+      box-sizing: border-box;
+      resize: none;
+      font: 13px Consolas, monospace;
+      border: 1px solid #d0d7de;
+      border-radius: 6px;
+      padding: 10px;
+    }
+  </style>
+  <script src="https://unpkg.com/blockly/blockly.min.js"></script>
+</head>
+<body>
+  <div id="toolbar">
+    <button onclick="addSayBlock()">Say</button>
+    <button onclick="addLogBlock()">Log</button>
+    <button onclick="addWaitBlock()">Wait</button>
+    <button onclick="syncToHost()">Sync</button>
+    <span id="status">Loading</span>
+  </div>
+  <div id="blocklyDiv"></div>
+  <div id="fallback">
+    <textarea id="jsonEditor"></textarea>
+  </div>
+
+  <xml id="toolbox" style="display: none">
+    <category name="Events" colour="#4C97FF">
+      <block type="vc_event"></block>
+    </category>
+    <category name="Actions" colour="#59C059">
+      <block type="vc_say"></block>
+      <block type="vc_display"></block>
+      <block type="vc_log"></block>
+      <block type="vc_show_setting"></block>
+      <block type="vc_show_gallery"></block>
+      <block type="vc_better_buy"></block>
+      <block type="vc_add_item"></block>
+      <block type="vc_take_item"></block>
+      <block type="vc_hash_off"></block>
+    </category>
+    <category name="Control" colour="#FFAB19">
+      <block type="vc_wait"></block>
+      <block type="vc_repeat"></block>
+      <block type="vc_if_event_item"></block>
+      <block type="vc_stop"></block>
+    </category>
+    <category name="Variables" colour="#FF8C1A">
+      <block type="vc_set_var"></block>
+      <block type="vc_change_var"></block>
+    </category>
+  </xml>
+
+  <script>
+    let workspace = null;
+    let currentScript = null;
+    let suppressChange = false;
+
+    const eventMap = {
+      GameLoaded: "GameLoaded",
+      PluginLoaded: "PluginLoaded",
+      Interval: "Interval",
+      NewDay: "NewDay",
+      TakeItem: "TakeItem",
+      TouchHead: "TouchHead",
+      TouchBody: "TouchBody",
+      Manual: "Manual"
+    };
+
+    function defineBlocks() {
+      Blockly.Blocks.vc_event = {
+        init: function () {
+          this.appendDummyInput()
+            .appendField("when")
+            .appendField(new Blockly.FieldDropdown(Object.keys(eventMap).map(x => [x, x])), "EVENT");
+          this.appendStatementInput("DO").appendField("do");
+          this.setColour("#4C97FF");
+        }
+      };
+
+      Blockly.Blocks.vc_say = {
+        init: function () {
+          this.appendDummyInput()
+            .appendField("say")
+            .appendField(new Blockly.FieldTextInput("你好呀"), "TEXT");
+          this.setPreviousStatement(true);
+          this.setNextStatement(true);
+          this.setColour("#59C059");
+        }
+      };
+
+      Blockly.Blocks.vc_display = {
+        init: function () {
+          this.appendDummyInput()
+            .appendField("display animation")
+            .appendField(new Blockly.FieldTextInput("happy"), "NAME")
+            .appendField(new Blockly.FieldDropdown([["start", "A_Start"], ["loop", "B_Loop"], ["end", "C_End"], ["single", "Single"]]), "ANIMAT");
+          this.setPreviousStatement(true);
+          this.setNextStatement(true);
+          this.setColour("#59C059");
+        }
+      };
+
+      Blockly.Blocks.vc_log = {
+        init: function () {
+          this.appendDummyInput()
+            .appendField("log")
+            .appendField(new Blockly.FieldTextInput("message"), "MESSAGE");
+          this.setPreviousStatement(true);
+          this.setNextStatement(true);
+          this.setColour("#59C059");
+        }
+      };
+
+      Blockly.Blocks.vc_show_setting = {
+        init: function () {
+          this.appendDummyInput().appendField("show setting page").appendField(new Blockly.FieldNumber(-1, -1, 99, 1), "PAGE");
+          this.setPreviousStatement(true);
+          this.setNextStatement(true);
+          this.setColour("#59C059");
+        }
+      };
+
+      Blockly.Blocks.vc_show_gallery = {
+        init: function () {
+          this.appendDummyInput().appendField("show gallery");
+          this.setPreviousStatement(true);
+          this.setNextStatement(true);
+          this.setColour("#59C059");
+        }
+      };
+
+      Blockly.Blocks.vc_better_buy = {
+        init: function () {
+          this.appendDummyInput()
+            .appendField("open shop")
+            .appendField(new Blockly.FieldDropdown([["food", "Food"], ["meal", "Meal"], ["snack", "Snack"], ["drink", "Drink"], ["gift", "Gift"], ["drug", "Drug"]]), "TYPE");
+          this.setPreviousStatement(true);
+          this.setNextStatement(true);
+          this.setColour("#59C059");
+        }
+      };
+
+      Blockly.Blocks.vc_add_item = {
+        init: function () {
+          this.appendDummyInput()
+            .appendField("add item")
+            .appendField(new Blockly.FieldTextInput("food_id"), "NAME")
+            .appendField("x")
+            .appendField(new Blockly.FieldNumber(1, 1, 999, 1), "COUNT");
+          this.setPreviousStatement(true);
+          this.setNextStatement(true);
+          this.setColour("#59C059");
+        }
+      };
+
+      Blockly.Blocks.vc_take_item = {
+        init: function () {
+          this.appendDummyInput().appendField("take item").appendField(new Blockly.FieldTextInput("food_id"), "NAME");
+          this.setPreviousStatement(true);
+          this.setNextStatement(true);
+          this.setColour("#59C059");
+        }
+      };
+
+      Blockly.Blocks.vc_hash_off = {
+        init: function () {
+          this.appendDummyInput().appendField("mark save as modified");
+          this.setPreviousStatement(true);
+          this.setNextStatement(true);
+          this.setColour("#59C059");
+        }
+      };
+
+      Blockly.Blocks.vc_wait = {
+        init: function () {
+          this.appendDummyInput().appendField("wait seconds").appendField(new Blockly.FieldNumber(1, 0, 3600, 1), "SECONDS");
+          this.setPreviousStatement(true);
+          this.setNextStatement(true);
+          this.setColour("#FFAB19");
+        }
+      };
+
+      Blockly.Blocks.vc_repeat = {
+        init: function () {
+          this.appendDummyInput().appendField("repeat").appendField(new Blockly.FieldNumber(3, 0, 1000, 1), "COUNT");
+          this.appendStatementInput("DO").appendField("do");
+          this.setPreviousStatement(true);
+          this.setNextStatement(true);
+          this.setColour("#FFAB19");
+        }
+      };
+
+      Blockly.Blocks.vc_if_event_item = {
+        init: function () {
+          this.appendDummyInput().appendField("if event item name is").appendField(new Blockly.FieldTextInput("food_id"), "NAME");
+          this.appendStatementInput("DO").appendField("do");
+          this.appendStatementInput("ELSE").appendField("else");
+          this.setPreviousStatement(true);
+          this.setNextStatement(true);
+          this.setColour("#FFAB19");
+        }
+      };
+
+      Blockly.Blocks.vc_stop = {
+        init: function () {
+          this.appendDummyInput().appendField("stop script");
+          this.setPreviousStatement(true);
+          this.setColour("#FFAB19");
+        }
+      };
+
+      Blockly.Blocks.vc_set_var = {
+        init: function () {
+          this.appendDummyInput()
+            .appendField("set")
+            .appendField(new Blockly.FieldTextInput("var"), "NAME")
+            .appendField("to")
+            .appendField(new Blockly.FieldTextInput("value"), "VALUE");
+          this.setPreviousStatement(true);
+          this.setNextStatement(true);
+          this.setColour("#FF8C1A");
+        }
+      };
+
+      Blockly.Blocks.vc_change_var = {
+        init: function () {
+          this.appendDummyInput()
+            .appendField("change")
+            .appendField(new Blockly.FieldTextInput("var"), "NAME")
+            .appendField("by")
+            .appendField(new Blockly.FieldNumber(1), "DELTA");
+          this.setPreviousStatement(true);
+          this.setNextStatement(true);
+          this.setColour("#FF8C1A");
+        }
+      };
+    }
+
+    function init() {
+      if (!window.Blockly) {
+        document.getElementById("status").textContent = "Blockly unavailable; JSON fallback";
+        document.getElementById("blocklyDiv").style.display = "none";
+        document.getElementById("fallback").style.display = "block";
+        window.chrome.webview.postMessage({ type: "ready" });
+        return;
+      }
+
+      defineBlocks();
+      workspace = Blockly.inject("blocklyDiv", {
+        toolbox: document.getElementById("toolbox"),
+        trashcan: true,
+        scrollbars: true,
+        renderer: "zelos"
+      });
+      workspace.addChangeListener(() => {
+        if (!suppressChange) syncToHost();
+      });
+      document.getElementById("status").textContent = "Ready";
+      window.chrome.webview.postMessage({ type: "ready" });
+    }
+
+    function addSayBlock() { addBlock("vc_say"); }
+    function addLogBlock() { addBlock("vc_log"); }
+    function addWaitBlock() { addBlock("vc_wait"); }
+
+    function addBlock(type) {
+      if (!workspace) return;
+      const block = workspace.newBlock(type);
+      block.initSvg();
+      block.render();
+      block.moveBy(40, 40);
+      syncToHost();
+    }
+
+    function loadScript(script) {
+      currentScript = script;
+      if (!workspace) {
+        document.getElementById("jsonEditor").value = JSON.stringify(script, null, 2);
+        return;
+      }
+
+      suppressChange = true;
+      workspace.clear();
+      try {
+        if (script.blocklyWorkspaceJson) {
+          Blockly.serialization.workspaces.load(JSON.parse(script.blocklyWorkspaceJson), workspace);
+        } else {
+          createWorkspaceFromBlocks(script);
+        }
+      } finally {
+        suppressChange = false;
+      }
+      syncToHost();
+    }
+
+    function createWorkspaceFromBlocks(script) {
+      const event = workspace.newBlock("vc_event");
+      event.setFieldValue(script.event?.type || "TouchHead", "EVENT");
+      event.initSvg();
+      event.render();
+      event.moveBy(30, 30);
+      let connection = event.getInput("DO").connection;
+      for (const item of script.blocks || []) {
+        const block = createBlockFromScript(item);
+        if (block) {
+          connection.connect(block.previousConnection);
+          connection = block.nextConnection;
+        }
+      }
+    }
+
+    function createBlockFromScript(item) {
+      const map = {
+        Say: "vc_say",
+        DisplayAnimation: "vc_display",
+        Log: "vc_log",
+        Wait: "vc_wait",
+        ShowSetting: "vc_show_setting",
+        ShowGallery: "vc_show_gallery",
+        ShowBetterBuy: "vc_better_buy",
+        AddItem: "vc_add_item",
+        TakeItemByName: "vc_take_item",
+        HashCheckOff: "vc_hash_off",
+        Stop: "vc_stop",
+        SetVariable: "vc_set_var",
+        ChangeVariable: "vc_change_var"
+      };
+      const type = map[item.kind];
+      if (!type) return null;
+      const block = workspace.newBlock(type);
+      const args = item.arguments || {};
+      setIfExists(block, "TEXT", args.text);
+      setIfExists(block, "NAME", args.name);
+      setIfExists(block, "MESSAGE", args.message);
+      setIfExists(block, "SECONDS", args.seconds);
+      setIfExists(block, "COUNT", args.count);
+      setIfExists(block, "PAGE", args.page);
+      setIfExists(block, "TYPE", args.type);
+      setIfExists(block, "ANIMAT", args.animat);
+      setIfExists(block, "VALUE", args.value);
+      setIfExists(block, "DELTA", args.delta);
+      block.initSvg();
+      block.render();
+      return block;
+    }
+
+    function setIfExists(block, field, value) {
+      if (value !== undefined && block.getField(field)) block.setFieldValue(String(value), field);
+    }
+
+    function syncToHost() {
+      if (!currentScript) currentScript = {};
+      if (!workspace) {
+        try {
+          const script = JSON.parse(document.getElementById("jsonEditor").value);
+          window.chrome.webview.postMessage({ type: "changed", workspace: {}, script });
+        } catch {
+        }
+        return;
+      }
+
+      const workspaceJson = Blockly.serialization.workspaces.save(workspace);
+      const script = extractScript();
+      window.chrome.webview.postMessage({ type: "changed", workspace: workspaceJson, script });
+    }
+
+    function extractScript() {
+      const eventBlock = workspace.getTopBlocks(false).find(x => x.type === "vc_event");
+      const eventType = eventBlock ? eventBlock.getFieldValue("EVENT") : "Manual";
+      const blocks = [];
+      if (eventBlock) {
+        let child = eventBlock.getInputTargetBlock("DO");
+        while (child) {
+          const converted = convertBlock(child);
+          if (converted) blocks.push(converted);
+          child = child.getNextBlock();
+        }
+      }
+      return {
+        ...currentScript,
+        event: { ...(currentScript.event || {}), type: eventType },
+        blocks
+      };
+    }
+
+    function convertBlock(block) {
+      const base = { id: block.id, arguments: {}, children: [], elseChildren: [] };
+      switch (block.type) {
+        case "vc_say":
+          return { ...base, kind: "Say", arguments: { text: block.getFieldValue("TEXT"), force: "true" } };
+        case "vc_display":
+          return { ...base, kind: "DisplayAnimation", arguments: { name: block.getFieldValue("NAME"), animat: block.getFieldValue("ANIMAT") } };
+        case "vc_log":
+          return { ...base, kind: "Log", arguments: { message: block.getFieldValue("MESSAGE") } };
+        case "vc_show_setting":
+          return { ...base, kind: "ShowSetting", arguments: { page: block.getFieldValue("PAGE") } };
+        case "vc_show_gallery":
+          return { ...base, kind: "ShowGallery" };
+        case "vc_better_buy":
+          return { ...base, kind: "ShowBetterBuy", arguments: { type: block.getFieldValue("TYPE") } };
+        case "vc_add_item":
+          return { ...base, kind: "AddItem", arguments: { name: block.getFieldValue("NAME"), count: block.getFieldValue("COUNT") } };
+        case "vc_take_item":
+          return { ...base, kind: "TakeItemByName", arguments: { name: block.getFieldValue("NAME") } };
+        case "vc_hash_off":
+          return { ...base, kind: "HashCheckOff" };
+        case "vc_wait":
+          return { ...base, kind: "Wait", arguments: { seconds: block.getFieldValue("SECONDS") } };
+        case "vc_stop":
+          return { ...base, kind: "Stop" };
+        case "vc_set_var":
+          return { ...base, kind: "SetVariable", arguments: { name: block.getFieldValue("NAME"), value: block.getFieldValue("VALUE") } };
+        case "vc_change_var":
+          return { ...base, kind: "ChangeVariable", arguments: { name: block.getFieldValue("NAME"), delta: block.getFieldValue("DELTA") } };
+        case "vc_repeat":
+          return { ...base, kind: "Repeat", arguments: { count: block.getFieldValue("COUNT") }, children: collectStatements(block, "DO") };
+        case "vc_if_event_item":
+          return {
+            ...base,
+            kind: "If",
+            condition: { kind: "EventItemNameEquals", value: block.getFieldValue("NAME") },
+            children: collectStatements(block, "DO"),
+            elseChildren: collectStatements(block, "ELSE")
+          };
+        default:
+          return null;
+      }
+    }
+
+    function collectStatements(block, inputName) {
+      const result = [];
+      let child = block.getInputTargetBlock(inputName);
+      while (child) {
+        const converted = convertBlock(child);
+        if (converted) result.push(converted);
+        child = child.getNextBlock();
+      }
+      return result;
+    }
+
+    window.chrome.webview.addEventListener("message", event => {
+      if (event.data?.type === "load") loadScript(event.data.script);
+    });
+
+    window.addEventListener("load", init);
+  </script>
+</body>
+</html>

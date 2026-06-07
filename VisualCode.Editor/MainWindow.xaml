@@ -1,0 +1,89 @@
+<Window
+  x:Class="VisualCode.Editor.MainWindow"
+  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+  Title="VisualCode Editor"
+  Width="1200"
+  Height="760"
+  MinWidth="960"
+  MinHeight="640"
+  WindowStartupLocation="CenterScreen">
+  <DockPanel>
+    <ToolBar DockPanel.Dock="Top">
+      <Button Click="NewMod_Click" Content="New Mod" />
+      <Button Click="OpenMod_Click" Content="Open Mod" />
+      <Separator />
+      <Button Click="NewScript_Click" Content="New Script" />
+      <Button Click="SaveScript_Click" Content="Save" />
+      <Button Click="ValidateScript_Click" Content="Validate" />
+      <Button Click="ExportMod_Click" Content="Export" />
+      <Separator />
+      <TextBlock VerticalAlignment="Center" Text="{Binding CurrentModPath}" />
+    </ToolBar>
+    <StatusBar DockPanel.Dock="Bottom">
+      <TextBlock Text="{Binding StatusText}" />
+    </StatusBar>
+    <Grid>
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="260" />
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="300" />
+      </Grid.ColumnDefinitions>
+
+      <Border BorderBrush="#D0D7DE" BorderThickness="0,0,1,0">
+        <DockPanel Margin="8">
+          <TextBlock DockPanel.Dock="Top" FontWeight="SemiBold" Text="Scripts" />
+          <ListBox
+            x:Name="ScriptsList"
+            Margin="0,8,0,0"
+            DisplayMemberPath="Name"
+            ItemsSource="{Binding Scripts}"
+            SelectionChanged="ScriptsList_SelectionChanged" />
+        </DockPanel>
+      </Border>
+
+      <Grid Grid.Column="1">
+        <wv2:WebView2 x:Name="BlocklyWebView" />
+      </Grid>
+
+      <Border Grid.Column="2" BorderBrush="#D0D7DE" BorderThickness="1,0,0,0">
+        <Grid Margin="10">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+          </Grid.RowDefinitions>
+          <TextBlock FontWeight="SemiBold" Text="Script Properties" />
+          <Grid Grid.Row="1" Margin="0,8,0,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="80" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <TextBlock VerticalAlignment="Center" Text="Name" />
+            <TextBox Grid.Column="1" Text="{Binding SelectedScript.Name, UpdateSourceTrigger=PropertyChanged}" />
+            <TextBlock Grid.Row="1" VerticalAlignment="Center" Text="Event" />
+            <ComboBox
+              Grid.Row="1"
+              Grid.Column="1"
+              ItemsSource="{Binding EventTypes}"
+              SelectedItem="{Binding SelectedScript.EventType}" />
+            <TextBlock Grid.Row="2" VerticalAlignment="Center" Text="Interval" />
+            <TextBox
+              Grid.Row="2"
+              Grid.Column="1"
+              Text="{Binding SelectedScript.IntervalSeconds, UpdateSourceTrigger=PropertyChanged}" />
+          </Grid>
+          <TextBlock Grid.Row="2" Margin="0,16,0,4" FontWeight="SemiBold" Text="Validation" />
+          <ListBox Grid.Row="3" ItemsSource="{Binding ValidationMessages}" />
+        </Grid>
+      </Border>
+    </Grid>
+  </DockPanel>
+</Window>
